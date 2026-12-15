@@ -104,6 +104,17 @@ class CategoriesView(_MealieProxyView):
         return await self._proxy_json(request, "/api/organizers/categories", params)
 
 
+# What the image proxy passes on: raster images only. It is served from Home
+# Assistant's origin, where an HTML or SVG answer (a misconfigured or compromised
+# Mealie) would run script with the user's session.
+_IMAGE_TYPES = frozenset({"image/webp", "image/jpeg", "image/png", "image/gif", "image/avif"})
+_IMAGE_HEADERS = {
+    "Cache-Control": "private, max-age=86400",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+}
+
+
 class ImageView(_MealieProxyView):
     """GET /api/mealie_browser/images/{recipe_id}/{original|min-original|tiny-original}.webp"""
 
@@ -127,11 +138,10 @@ class ImageView(_MealieProxyView):
             return web.Response(status=502)
         if status != 200:
             return web.Response(status=status)
-        return web.Response(
-            body=body,
-            content_type=content_type,
-            headers={"Cache-Control": "private, max-age=86400"},
-        )
+        if (content_type or "").lower() not in _IMAGE_TYPES:
+            LOGGER.debug("Mealie image refused, content type %s", content_type)
+            return web.Response(status=502)
+        return web.Response(body=body, content_type=content_type, headers=_IMAGE_HEADERS)
 
 
 VIEWS: tuple[type[HomeAssistantView], ...] = (

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] - 2026-12-15
+
+### Security
+
+- The recipe image proxy only passes on raster images (WebP, JPEG, PNG, GIF, AVIF) from Mealie, with `X-Content-Type-Options: nosniff` and a sandboxing Content Security Policy. Any other answer (an HTML or SVG page from a misconfigured or compromised Mealie) is refused instead of being served from Home Assistant's address, where it could have run script.
+
 ## [2.0.1] - 2026-10-20
 
 ### Fixed
